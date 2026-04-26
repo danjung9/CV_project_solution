@@ -17,6 +17,7 @@ USERNAME="$(whoami)"
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 DOCKER_DIR="./docker"
+PYTORCH_INDEX_URL="https://download.pytorch.org/whl/cu128"
 
 # Default container to run interactively
 RUN_CONTAINER="omnicomputervision"
@@ -59,6 +60,14 @@ build_image() {
   local image_tag="$1"
   local dockerfile="$2"
   local base_from="${PARENTS[$image_tag]}"
+  local extra_build_args=()
+
+  if [[ "${image_tag}" == "${PYTHON_IMAGE}" ]]; then
+    extra_build_args+=(
+      --build-arg "INSTALL_GPU_DEPS=1"
+      --build-arg "PYTORCH_INDEX_URL=${PYTORCH_INDEX_URL}"
+    )
+  fi
 
   echo "Building '${image_tag}' using parent '${base_from}'..."
 
@@ -67,6 +76,7 @@ build_image() {
     --build-arg USERNAME="${USERNAME}" \
     --build-arg USER_UID="${HOST_UID}" \
     --build-arg USER_GID="${HOST_GID}" \
+    "${extra_build_args[@]}" \
     -t "${image_tag}" \
     -f "${dockerfile}" .
 }
@@ -92,6 +102,7 @@ done
 echo "Enabling X11 permissions..."
 xhost +local:docker >/dev/null 2>&1
 xhost +SI:localuser:"${USERNAME}" >/dev/null 2>&1
+mkdir -p models
 
 # ------------------------------------------------------------------------------
 # Launch the primary container (GAUSS)
@@ -115,6 +126,7 @@ docker run -it --rm \
   -v /tmp/runtime-root:/tmp/runtime-root \
   -v "$HOME/.Xauthority":/root/.Xauthority \
   -v $(pwd)/ros2_ws:/home/${USERNAME}/ros2_ws \
+  -v $(pwd)/models:/home/${USERNAME}/models \
   --user "${HOST_UID}:${HOST_GID}" \
   --workdir /home/${USERNAME}/output \
   --entrypoint /usr/local/bin/scripts/entrypoint.sh \

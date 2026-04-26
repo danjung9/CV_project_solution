@@ -70,6 +70,15 @@ bash scripts/start_cuda.sh
 
 > The default base image is `nvcr.io/nvidia/tensorrt:25.11-py3`, ensure this is changed to match your hardware. 
 
+The RAFT-Stereo node expects the Middlebury checkpoint to be available in the repo-local `models` directory before launch:
+
+```shell
+mkdir -p models
+curl -L https://raw.githubusercontent.com/princeton-vl/RAFT-Stereo/main/download_models.sh -o /tmp/download_raft_models.sh
+bash /tmp/download_raft_models.sh
+test -f models/raftstereo-middlebury.pth
+```
+
 </details>
 
 ## Cyclone DDS tuning

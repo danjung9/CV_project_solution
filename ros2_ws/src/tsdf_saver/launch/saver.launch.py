@@ -39,6 +39,7 @@ from launch.substitutions import LaunchConfiguration
 
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -46,19 +47,38 @@ def generate_launch_description():
     home = os.path.expanduser("~")
     default_config_path = os.path.join(home, "ros2_ws", "src", "tsdf_saver", "config", "custom.yaml")
     default_bag_path = os.path.join(home, "dataset", "VIO_stripped")
+    default_raft_checkpoint_path = os.path.join(home, "models", "raftstereo-middlebury.pth")
     qos_yaml = os.path.join(home, "dataset", "qos_override.yaml")
 
 
     bag_path = LaunchConfiguration("bag")
     save_threshold = LaunchConfiguration("save_time_threshold")
     config_file_path = LaunchConfiguration("dbtsdf_config")
+    raft_checkpoint_path = LaunchConfiguration("raft_checkpoint_path")
+    raft_mixed_precision = LaunchConfiguration("raft_mixed_precision")
+    raft_valid_iters = LaunchConfiguration("raft_valid_iters")
+    raft_max_depth_m = LaunchConfiguration("raft_max_depth_m")
+    raft_publish_debug_disparity = LaunchConfiguration("raft_publish_debug_disparity")
+    bag_play_rate = LaunchConfiguration("bag_play_rate")
 
     # ==============================================================
     #  Stereo Depth
     # ==============================================================
-    """
-    YOUR ROS NODE OR COMPOSABLE NODE GOES HERE
-    """
+
+    raft_node = Node(
+        package="raft_stereo_ros",
+        executable="raft_stereo_node",
+        name="raft_stereo_node",
+        output="screen",
+        parameters=[{
+            "use_sim_time": True,
+            "checkpoint_path": raft_checkpoint_path,
+            "mixed_precision": ParameterValue(raft_mixed_precision, value_type=bool),
+            "valid_iters": ParameterValue(raft_valid_iters, value_type=int),
+            "max_depth_m": ParameterValue(raft_max_depth_m, value_type=float),
+            "publish_debug_disparity": ParameterValue(raft_publish_debug_disparity, value_type=bool),
+        }],
+    )
 
     # ==============================================================
     #  PointCloud Node (XYZ)
@@ -143,9 +163,17 @@ def generate_launch_description():
             "ros2", "bag", "play",
             bag_path,
             "--clock",
-            "--qos-profile-overrides-path", qos_yaml
+            "--rate", bag_play_rate,
+            "--qos-profile-overrides-path", qos_yaml,
+            "--remap", "/zed/zedxm/depth/depth_registered:=/bag/zed/zedxm/depth/depth_registered_gt",
+            "--remap", "/zed/zedxm/depth/depth_registered/camera_info:=/bag/zed/zedxm/depth/depth_registered/camera_info_gt"
         ],
         output="screen"
+    )
+
+    delayed_bag_proc = TimerAction(
+        period=3.0,
+        actions=[bag_proc]
     )
 
     # ==============================================================
@@ -190,8 +218,45 @@ def generate_launch_description():
             description="Path to DB-TSDF config directory"
         ),
 
-        bag_proc,
+        DeclareLaunchArgument(
+            "raft_checkpoint_path",
+            default_value=default_raft_checkpoint_path,
+            description="Path to RAFT-Stereo checkpoint"
+        ),
+
+        DeclareLaunchArgument(
+            "raft_mixed_precision",
+            default_value="true",
+            description="Use mixed precision during RAFT-Stereo inference"
+        ),
+
+        DeclareLaunchArgument(
+            "raft_valid_iters",
+            default_value="32",
+            description="Number of RAFT-Stereo update iterations"
+        ),
+
+        DeclareLaunchArgument(
+            "raft_max_depth_m",
+            default_value="10.0",
+            description="Maximum valid published depth in meters"
+        ),
+
+        DeclareLaunchArgument(
+            "raft_publish_debug_disparity",
+            default_value="false",
+            description="Publish debug disparity image"
+        ),
+
+        DeclareLaunchArgument(
+            "bag_play_rate",
+            default_value="0.5",
+            description="Playback rate for the input bag"
+        ),
+
+        raft_node,
         container,
         db_tsdf_node,
+        delayed_bag_proc,
         delayed_shutdown
     ])
