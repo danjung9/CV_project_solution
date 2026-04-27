@@ -38,6 +38,10 @@ RUN --mount=type=cache,target=/var/cache/apt \
             torch \
             torchvision \
             --index-url "${PYTORCH_INDEX_URL}" && \
+        /usr/bin/python3 -m pip install --break-system-packages --no-cache-dir \
+            timm==0.5.4 \
+            scikit-image \
+            matplotlib && \
         rm -rf /var/lib/apt/lists/*; \
     fi
 

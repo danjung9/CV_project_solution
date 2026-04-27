@@ -28,6 +28,13 @@ def normalize_positive_left_disparity(flow: np.ndarray) -> np.ndarray:
     return np.ascontiguousarray(-flow, dtype=np.float32)
 
 
+def sanitize_positive_disparity(disparity: np.ndarray) -> np.ndarray:
+    sanitized = np.ascontiguousarray(disparity, dtype=np.float32)
+    invalid = ~np.isfinite(sanitized) | (sanitized <= 0.0)
+    sanitized[invalid] = 0.0
+    return sanitized
+
+
 def disparity_to_depth(
     disparity: np.ndarray,
     fx: float,

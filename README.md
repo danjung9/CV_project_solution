@@ -85,6 +85,28 @@ To compare against a simple OpenCV StereoSGBM baseline, launch with:
 ros2 launch tsdf_saver saver.launch.py depth_method:=sgbm bag_play_rate:=1.0 raft_publish_debug_disparity:=true
 ```
 
+An experimental IGEV++ method is also wired as `depth_method:=igevpp`. Download the official IGEV++ SceneFlow checkpoint from the Google Drive linked in the upstream README, then place it at:
+
+```shell
+mkdir -p models/igev_plusplus
+# place sceneflow.pth at models/igev_plusplus/sceneflow.pth
+test -f models/igev_plusplus/sceneflow.pth
+```
+
+IGEV++ is higher risk than RAFT/SGBM in this Docker image because upstream targets Python 3.8 and older PyTorch. Before launching the full ROS pipeline, run a one-pair feasibility check inside the CUDA container:
+
+```shell
+python3 /home/$(whoami)/scripts/check_igevpp_feasibility.py \
+  --left /path/to/left.png \
+  --right /path/to/right.png
+```
+
+If that passes, launch with slow bag playback:
+
+```shell
+ros2 launch tsdf_saver saver.launch.py depth_method:=igevpp bag_play_rate:=0.02 igevpp_publish_debug_disparity:=true
+```
+
 </details>
 
 ## Cyclone DDS tuning

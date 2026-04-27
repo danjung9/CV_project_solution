@@ -1,5 +1,5 @@
 ===== Volumetric SDF Metrics =====
-Mean Abs Error : 1.7288 m
-RMSE           : 2.1031 m
-Max Error      : 17.8196 m
+Mean Abs Error : 1.0694 m
+RMSE           : 1.4025 m
+Max Error      : 16.0817 m
 =================================

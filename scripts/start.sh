@@ -113,6 +113,7 @@ docker run -it --rm \
   -v /tmp/runtime-root:/tmp/runtime-root \
   -v "$HOME/.Xauthority":/root/.Xauthority \
   -v $(pwd)/ros2_ws:/home/${USERNAME}/ros2_ws \
+  -v $(pwd)/scripts:/home/${USERNAME}/scripts \
   --user "${HOST_UID}:${HOST_GID}" \
   --workdir /home/${USERNAME}/output \
   --entrypoint /usr/local/bin/scripts/entrypoint.sh \

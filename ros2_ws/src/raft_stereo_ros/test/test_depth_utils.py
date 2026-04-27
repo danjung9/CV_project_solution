@@ -5,6 +5,7 @@ from raft_stereo_ros.depth_utils import (
     disparity_to_depth,
     image_to_rgb_array,
     normalize_positive_left_disparity,
+    sanitize_positive_disparity,
 )
 
 
@@ -41,6 +42,13 @@ def test_normalize_positive_left_disparity_matches_raft_demo_sign():
     disparity = normalize_positive_left_disparity(flow)
 
     np.testing.assert_array_equal(disparity, np.array([[2.0, 4.0]], dtype=np.float32))
+
+
+def test_sanitize_positive_disparity_masks_invalid_igevpp_values():
+    disparity = np.array([[2.0, 0.0, -1.0, np.nan, np.inf]], dtype=np.float32)
+    sanitized = sanitize_positive_disparity(disparity)
+
+    np.testing.assert_array_equal(sanitized, np.array([[2.0, 0.0, 0.0, 0.0, 0.0]], dtype=np.float32))
 
 
 def test_image_to_rgb_array_converts_bgr_and_drops_alpha():

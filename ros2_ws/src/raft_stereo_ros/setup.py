@@ -24,12 +24,17 @@ setup(
             "third_party/raft_stereo/core/utils/*.py",
             "third_party/raft_stereo/LICENSE*",
             "third_party/raft_stereo/ATTRIBUTION.md",
+            "third_party/igev_plusplus/core/*.py",
+            "third_party/igev_plusplus/core/utils/*.py",
+            "third_party/igev_plusplus/LICENSE*",
+            "third_party/igev_plusplus/ATTRIBUTION.md",
         ],
     },
     entry_points={
         "console_scripts": [
             "raft_stereo_node = raft_stereo_ros.raft_stereo_node:main",
             "stereo_sgbm_node = raft_stereo_ros.stereo_sgbm_node:main",
+            "igevpp_node = raft_stereo_ros.igevpp_node:main",
         ],
     },
 )

@@ -48,7 +48,8 @@ def generate_launch_description():
     home = os.path.expanduser("~")
     default_config_path = os.path.join(home, "ros2_ws", "src", "tsdf_saver", "config", "custom.yaml")
     default_bag_path = os.path.join(home, "dataset", "VIO_stripped")
-    default_raft_checkpoint_path = os.path.join(home, "models", "raftstereo-middlebury.pth")
+    default_raft_checkpoint_path = os.path.join(home, "models", "raftstereo-eth3d.pth")
+    default_igevpp_checkpoint_path = os.path.join(home, "models", "igev_plusplus", "sceneflow.pth")
     qos_yaml = os.path.join(home, "dataset", "qos_override.yaml")
 
 
@@ -62,6 +63,19 @@ def generate_launch_description():
     raft_publish_debug_disparity = LaunchConfiguration("raft_publish_debug_disparity")
     bag_play_rate = LaunchConfiguration("bag_play_rate")
     depth_method = LaunchConfiguration("depth_method")
+    sgbm_min_disparity = LaunchConfiguration("sgbm_min_disparity")
+    sgbm_num_disparities = LaunchConfiguration("sgbm_num_disparities")
+    sgbm_block_size = LaunchConfiguration("sgbm_block_size")
+    sgbm_uniqueness_ratio = LaunchConfiguration("sgbm_uniqueness_ratio")
+    sgbm_speckle_window_size = LaunchConfiguration("sgbm_speckle_window_size")
+    sgbm_speckle_range = LaunchConfiguration("sgbm_speckle_range")
+    igevpp_checkpoint_path = LaunchConfiguration("igevpp_checkpoint_path")
+    igevpp_mixed_precision = LaunchConfiguration("igevpp_mixed_precision")
+    igevpp_precision_dtype = LaunchConfiguration("igevpp_precision_dtype")
+    igevpp_valid_iters = LaunchConfiguration("igevpp_valid_iters")
+    igevpp_max_depth_m = LaunchConfiguration("igevpp_max_depth_m")
+    igevpp_max_disp = LaunchConfiguration("igevpp_max_disp")
+    igevpp_publish_debug_disparity = LaunchConfiguration("igevpp_publish_debug_disparity")
 
     # ==============================================================
     #  Stereo Depth
@@ -93,6 +107,30 @@ def generate_launch_description():
             "use_sim_time": True,
             "max_depth_m": ParameterValue(raft_max_depth_m, value_type=float),
             "publish_debug_disparity": ParameterValue(raft_publish_debug_disparity, value_type=bool),
+            "min_disparity": ParameterValue(sgbm_min_disparity, value_type=int),
+            "num_disparities": ParameterValue(sgbm_num_disparities, value_type=int),
+            "block_size": ParameterValue(sgbm_block_size, value_type=int),
+            "uniqueness_ratio": ParameterValue(sgbm_uniqueness_ratio, value_type=int),
+            "speckle_window_size": ParameterValue(sgbm_speckle_window_size, value_type=int),
+            "speckle_range": ParameterValue(sgbm_speckle_range, value_type=int),
+        }],
+    )
+
+    igevpp_node = Node(
+        package="raft_stereo_ros",
+        executable="igevpp_node",
+        name="igevpp_node",
+        output="screen",
+        condition=IfCondition(PythonExpression(["'", depth_method, "' == 'igevpp'"])),
+        parameters=[{
+            "use_sim_time": True,
+            "checkpoint_path": igevpp_checkpoint_path,
+            "mixed_precision": ParameterValue(igevpp_mixed_precision, value_type=bool),
+            "precision_dtype": igevpp_precision_dtype,
+            "valid_iters": ParameterValue(igevpp_valid_iters, value_type=int),
+            "max_depth_m": ParameterValue(igevpp_max_depth_m, value_type=float),
+            "max_disp": ParameterValue(igevpp_max_disp, value_type=int),
+            "publish_debug_disparity": ParameterValue(igevpp_publish_debug_disparity, value_type=bool),
         }],
     )
 
@@ -275,11 +313,90 @@ def generate_launch_description():
         DeclareLaunchArgument(
             "depth_method",
             default_value="raft",
-            description="Depth method to launch: raft or sgbm"
+            description="Depth method to launch: raft, sgbm, or igevpp"
+        ),
+
+        DeclareLaunchArgument(
+            "sgbm_min_disparity",
+            default_value="0",
+            description="Minimum SGBM disparity"
+        ),
+
+        DeclareLaunchArgument(
+            "sgbm_num_disparities",
+            default_value="128",
+            description="SGBM disparity search range; rounded up to a multiple of 16 by the node"
+        ),
+
+        DeclareLaunchArgument(
+            "sgbm_block_size",
+            default_value="5",
+            description="SGBM matching block size; rounded up to an odd value by the node"
+        ),
+
+        DeclareLaunchArgument(
+            "sgbm_uniqueness_ratio",
+            default_value="8",
+            description="SGBM uniqueness ratio"
+        ),
+
+        DeclareLaunchArgument(
+            "sgbm_speckle_window_size",
+            default_value="80",
+            description="SGBM speckle filter window size"
+        ),
+
+        DeclareLaunchArgument(
+            "sgbm_speckle_range",
+            default_value="2",
+            description="SGBM speckle filter disparity range"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_checkpoint_path",
+            default_value=default_igevpp_checkpoint_path,
+            description="Path to IGEV++ checkpoint"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_mixed_precision",
+            default_value="true",
+            description="Use mixed precision during IGEV++ inference"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_precision_dtype",
+            default_value="float16",
+            description="IGEV++ autocast dtype: float16, bfloat16, or float32"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_valid_iters",
+            default_value="16",
+            description="Number of IGEV++ update iterations"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_max_depth_m",
+            default_value="10.0",
+            description="Maximum valid IGEV++ published depth in meters"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_max_disp",
+            default_value="768",
+            description="IGEV++ maximum disparity range"
+        ),
+
+        DeclareLaunchArgument(
+            "igevpp_publish_debug_disparity",
+            default_value="false",
+            description="Publish IGEV++ debug disparity image"
         ),
 
         raft_node,
         sgbm_node,
+        igevpp_node,
         container,
         db_tsdf_node,
         delayed_bag_proc,
