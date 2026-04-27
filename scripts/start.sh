@@ -17,6 +17,7 @@ USERNAME="$(whoami)"
 HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 DOCKER_DIR="./docker"
+HOST_RUNTIME_DIR="$(pwd)/.docker-runtime"
 
 # Default container to run interactively
 RUN_CONTAINER="omnicomputervision"
@@ -82,9 +83,9 @@ fi
 # ------------------------------------------------------------------------------
 # Build all images in order
 # ------------------------------------------------------------------------------
-for image in "${BUILD_SEQUENCE[@]}"; do
-  build_image "${image}" "${DOCKER_BUILDS[$image]}"
-done
+#for image in "${BUILD_SEQUENCE[@]}"; do
+  #build_image "${image}" "${DOCKER_BUILDS[$image]}"
+#done
 
 # ------------------------------------------------------------------------------
 # Enable GUI (X11)

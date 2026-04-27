@@ -6,3 +6,4 @@ dataset/VIO_stripped
 dataset/meshes
 .cache
 metrics.txt
+.codex

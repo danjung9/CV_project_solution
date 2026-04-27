@@ -34,8 +34,9 @@ from launch.actions import (
     TimerAction,
     Shutdown
 )
+from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
@@ -60,6 +61,7 @@ def generate_launch_description():
     raft_max_depth_m = LaunchConfiguration("raft_max_depth_m")
     raft_publish_debug_disparity = LaunchConfiguration("raft_publish_debug_disparity")
     bag_play_rate = LaunchConfiguration("bag_play_rate")
+    depth_method = LaunchConfiguration("depth_method")
 
     # ==============================================================
     #  Stereo Depth
@@ -70,11 +72,25 @@ def generate_launch_description():
         executable="raft_stereo_node",
         name="raft_stereo_node",
         output="screen",
+        condition=IfCondition(PythonExpression(["'", depth_method, "' == 'raft'"])),
         parameters=[{
             "use_sim_time": True,
             "checkpoint_path": raft_checkpoint_path,
             "mixed_precision": ParameterValue(raft_mixed_precision, value_type=bool),
             "valid_iters": ParameterValue(raft_valid_iters, value_type=int),
+            "max_depth_m": ParameterValue(raft_max_depth_m, value_type=float),
+            "publish_debug_disparity": ParameterValue(raft_publish_debug_disparity, value_type=bool),
+        }],
+    )
+
+    sgbm_node = Node(
+        package="raft_stereo_ros",
+        executable="stereo_sgbm_node",
+        name="stereo_sgbm_node",
+        output="screen",
+        condition=IfCondition(PythonExpression(["'", depth_method, "' == 'sgbm'"])),
+        parameters=[{
+            "use_sim_time": True,
             "max_depth_m": ParameterValue(raft_max_depth_m, value_type=float),
             "publish_debug_disparity": ParameterValue(raft_publish_debug_disparity, value_type=bool),
         }],
@@ -94,6 +110,7 @@ def generate_launch_description():
         ],
         remappings=[
             ("/zed/zedxm/depth/camera_info", "/zed/zedxm/depth/depth_registered/camera_info"),
+            ("camera_info", "/zed/zedxm/depth/depth_registered/camera_info"),
             ("image_rect", "/zed/zedxm/depth/depth_registered"),
             ("points", "/stereo/points")
         ],
@@ -165,6 +182,7 @@ def generate_launch_description():
             "--clock",
             "--rate", bag_play_rate,
             "--qos-profile-overrides-path", qos_yaml,
+            "--exclude-regex", "/zed/zedxm/depth/depth_registered|/zed/zedxm/depth/depth_registered/camera_info",
             "--remap", "/zed/zedxm/depth/depth_registered:=/bag/zed/zedxm/depth/depth_registered_gt",
             "--remap", "/zed/zedxm/depth/depth_registered/camera_info:=/bag/zed/zedxm/depth/depth_registered/camera_info_gt"
         ],
@@ -254,7 +272,14 @@ def generate_launch_description():
             description="Playback rate for the input bag"
         ),
 
+        DeclareLaunchArgument(
+            "depth_method",
+            default_value="raft",
+            description="Depth method to launch: raft or sgbm"
+        ),
+
         raft_node,
+        sgbm_node,
         container,
         db_tsdf_node,
         delayed_bag_proc,

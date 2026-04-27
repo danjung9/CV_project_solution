@@ -79,6 +79,12 @@ bash /tmp/download_raft_models.sh
 test -f models/raftstereo-middlebury.pth
 ```
 
+To compare against a simple OpenCV StereoSGBM baseline, launch with:
+
+```shell
+ros2 launch tsdf_saver saver.launch.py depth_method:=sgbm bag_play_rate:=1.0 raft_publish_debug_disparity:=true
+```
+
 </details>
 
 ## Cyclone DDS tuning

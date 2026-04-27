@@ -43,6 +43,7 @@ LEFT_INFO_TOPIC = "/zed/zedxm/left/color/rect/image/camera_info"
 RIGHT_INFO_TOPIC = "/zed/zedxm/right/color/rect/image/camera_info"
 DEPTH_TOPIC = "/zed/zedxm/depth/depth_registered"
 DEPTH_INFO_TOPIC = "/zed/zedxm/depth/depth_registered/camera_info"
+DEPTH_CAMERA_INFO_TOPIC = "/zed/zedxm/depth/camera_info"
 DEBUG_DISPARITY_TOPIC = "/zed/zedxm/disparity/debug"
 LEFT_FRAME = "zed_left_camera_frame_optical"
 RIGHT_FRAME = "zed_right_camera_frame_optical"
@@ -81,6 +82,9 @@ class RaftStereoNode(Node):
 
         self.depth_pub = self.create_publisher(Image, DEPTH_TOPIC, qos_profile_sensor_data)
         self.info_pub = self.create_publisher(CameraInfo, DEPTH_INFO_TOPIC, qos_profile_sensor_data)
+        self.depth_camera_info_pub = self.create_publisher(
+            CameraInfo, DEPTH_CAMERA_INFO_TOPIC, qos_profile_sensor_data
+        )
         self.disparity_pub = None
         if self.publish_debug_disparity:
             self.disparity_pub = self.create_publisher(Image, DEBUG_DISPARITY_TOPIC, qos_profile_sensor_data)
@@ -244,6 +248,7 @@ class RaftStereoNode(Node):
         depth_info = copy.deepcopy(left_info)
         depth_info.header = copy.deepcopy(left_image.header)
         self.info_pub.publish(depth_info)
+        self.depth_camera_info_pub.publish(depth_info)
 
         if self.disparity_pub is not None:
             disparity_msg = self.bridge.cv2_to_imgmsg(disparity.astype(np.float32), encoding="32FC1")

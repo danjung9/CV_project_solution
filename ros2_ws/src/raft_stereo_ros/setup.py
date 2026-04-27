@@ -29,6 +29,7 @@ setup(
     entry_points={
         "console_scripts": [
             "raft_stereo_node = raft_stereo_ros.raft_stereo_node:main",
+            "stereo_sgbm_node = raft_stereo_ros.stereo_sgbm_node:main",
         ],
     },
 )

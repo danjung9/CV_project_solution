@@ -18,6 +18,7 @@ HOST_UID="$(id -u)"
 HOST_GID="$(id -g)"
 DOCKER_DIR="./docker"
 PYTORCH_INDEX_URL="https://download.pytorch.org/whl/cu128"
+HOST_RUNTIME_DIR="$(pwd)/.docker-runtime"
 
 # Default container to run interactively
 RUN_CONTAINER="omnicomputervision"
@@ -92,9 +93,9 @@ fi
 # ------------------------------------------------------------------------------
 # Build all images in order
 # ------------------------------------------------------------------------------
-for image in "${BUILD_SEQUENCE[@]}"; do
-  build_image "${image}" "${DOCKER_BUILDS[$image]}"
-done
+#for image in "${BUILD_SEQUENCE[@]}"; do
+  #build_image "${image}" "${DOCKER_BUILDS[$image]}"
+#done
 
 # ------------------------------------------------------------------------------
 # Enable GUI (X11)
@@ -103,6 +104,7 @@ echo "Enabling X11 permissions..."
 xhost +local:docker >/dev/null 2>&1
 xhost +SI:localuser:"${USERNAME}" >/dev/null 2>&1
 mkdir -p models
+mkdir -p "${HOST_RUNTIME_DIR}"
 
 # ------------------------------------------------------------------------------
 # Launch the primary container (GAUSS)
@@ -110,7 +112,6 @@ mkdir -p models
 echo "Launching '${RUN_CONTAINER}' using image '${RUN_IMAGE}'..."
 
 docker run -it --rm \
-  --runtime=nvidia \
   --gpus all \
   --privileged \
   --net=host \
